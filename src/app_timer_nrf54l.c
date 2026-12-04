@@ -4,10 +4,12 @@
  * Replaces the SDK's RTC1-based app_timer.c since nRF54L has no RTC
  * (it uses GRTC which has a completely different register interface).
  *
- * Uses TIMER20 in 24-bit mode with prescaler to approximate the 32768 Hz
- * tick rate of the original RTC1-based implementation.
+ * Uses TIMER20 in 24-bit mode at 31250 Hz, in place of the 32768 Hz RTC1 of the
+ * original implementation.
  *
- * TIMER20 @ 128 MHz / 2^12 = 31250 Hz (close to 32768 Hz)
+ * TIMER20 runs from the 16 MHz PCLK16M (only TIMER00 and TIMER10 are faster):
+ * 16 MHz / 2^9 = 31250 Hz, and 9 is the largest PRESCALER value. APP_TIMER_CLOCK_FREQ
+ * in app_timer.h is set to match, so APP_TIMER_TICKS() converts at the real rate.
  * Uses CC[0] for compare event, CC[1] for counter capture.
  *
  * This is an MVP implementation sufficient for bootloader use:
@@ -126,10 +128,9 @@ static void timer_init(uint32_t prescaler)
     /* 24-bit mode to match MAX_COUNTER_VAL = 0x00FFFFFF */
     nrf_timer_bit_width_set(TIMER_INST, NRF_TIMER_BIT_WIDTH_24);
 
-    /* Prescaler 12: 128 MHz / 2^12 = 31250 Hz (close to 32768 Hz).
-     * nrf_timer_frequency_set() enum assumes 16 MHz base clock, but nRF54L
-     * timers run at 128 MHz, so we set the prescaler register directly. */
-    TIMER_INST->PRESCALER = 12;
+    /* Prescaler 9: 16 MHz / 2^9 = 31250 Hz (APP_TIMER_CLOCK_FREQ). The field only goes
+     * up to 9 (TIMER_PRESCALER_PRESCALER_Max); the 12 used before assumed a 128 MHz clock. */
+    TIMER_INST->PRESCALER = 9;
 
     /* Timer mode (not counter mode) */
     nrf_timer_mode_set(TIMER_INST, NRF_TIMER_MODE_TIMER);
