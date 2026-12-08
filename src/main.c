@@ -98,7 +98,6 @@
 #define DFU_DBL_RESET_MAGIC             0x5A1AD5      // SALADS
 #define DFU_DBL_RESET_APP               0x4ee5677e
 #define DFU_DBL_RESET_DELAY             500
-#define DFU_DBL_RESET_MEM               (0x20040000 - 0x08) // see linker DBL_RESET
 
 #define BOOTLOADER_VERSION_REGISTER     NRF_TIMER22->CC[0]
 #define DFU_SERIAL_STARTUP_INTERVAL     1000
@@ -115,7 +114,7 @@
 //--------------------------------------------------------------------+
 //
 //--------------------------------------------------------------------+
-uint32_t* dbl_reset_mem = ((uint32_t*) DFU_DBL_RESET_MEM);
+extern volatile uint32_t dbl_reset_mem[]; // linker/nrf_common.ld, the RAM size differs per chip
 
 // true if ble, false if serial
 bool _ota_dfu = false;
