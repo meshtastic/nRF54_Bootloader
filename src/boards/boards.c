@@ -23,7 +23,6 @@
  */
 
 #include "boards.h"
-#include "nrf_pwm.h"
 #include "app_scheduler.h"
 #include "app_timer.h"
 #include "nrfy_grtc.h"
@@ -34,6 +33,8 @@
 //--------------------------------------------------------------------+
 // IMPLEMENTATION
 //--------------------------------------------------------------------+
+
+static void led_init(uint32_t pin);
 
 static uint32_t _systick_count = 0;
 void SysTick_Handler(void) {
@@ -78,12 +79,9 @@ void board_init(void) {
 #endif
   NRFX_DELAY_US(100); // wait for the pin state is stable
 
-#if LEDS_NUMBER > 0
-  // use PMW0 for LED RED
-  led_pwm_init(LED_PRIMARY, LED_PRIMARY_PIN);
-  #if LEDS_NUMBER > 1
-  led_pwm_init(LED_SECONDARY, LED_SECONDARY_PIN);
-  #endif
+  led_init(LED_PRIMARY_PIN);
+#ifdef LED_SECONDARY_PIN
+  led_init(LED_SECONDARY_PIN);
 #endif
 
   /* nRF54L DC-DC is configured via REGULATORS peripheral, not NRF_POWER */
@@ -116,9 +114,9 @@ void board_teardown(void) {
   // Disable systick, turn off LEDs
   SysTick->CTRL = 0;
 
-  // Disable and reset PWM for LEDs
-#if LEDS_NUMBER > 0
-  led_pwm_teardown();
+  nrf_gpio_cfg_default(LED_PRIMARY_PIN);
+#ifdef LED_SECONDARY_PIN
+  nrf_gpio_cfg_default(LED_SECONDARY_PIN);
 #endif
 
   // Stop TIMER20 used by app_timer (nRF54L has no RTC; uses hardware timer)
@@ -140,96 +138,30 @@ void board_teardown(void) {
 //--------------------------------------------------------------------+
 // LED Indicator
 //--------------------------------------------------------------------+
-static uint16_t pwm_dummy_seq;
-
-void pwm_teardown(NRF_PWM_Type* pwm) {
-  nrf_pwm_disable(pwm);
-
-  nrf_pwm_pins_set(pwm, (uint32_t[]){
-      NRF_PWM_PIN_NOT_CONNECTED, NRF_PWM_PIN_NOT_CONNECTED,
-      NRF_PWM_PIN_NOT_CONNECTED, NRF_PWM_PIN_NOT_CONNECTED});
-
-  nrf_pwm_configure(pwm, NRF_PWM_CLK_16MHz, NRF_PWM_MODE_UP, 0x3FF);
-  nrf_pwm_decoder_set(pwm, PWM_DECODER_LOAD_Common, PWM_DECODER_MODE_RefreshCount);
-  nrf_pwm_loop_set(pwm, 0);
-  nrf_pwm_seq_ptr_set(pwm, 0, &pwm_dummy_seq);
-  nrf_pwm_seq_cnt_set(pwm, 0, 0);
-}
-
-#define PWM_CH_NUM 4
-static uint16_t led_duty_cycles[PWM_CH_NUM] = {0};
-
-#if LEDS_NUMBER > PWM_CH_NUM
-#error "Only 4 concurrent status LEDs are supported."
-#endif
-
-void led_pwm_init(uint32_t led_index, uint32_t led_pin) {
-  NRF_PWM_Type* pwm = NRF_PWM20;
-
-  nrf_pwm_disable(pwm);
-
-  nrf_gpio_cfg_output(led_pin);
-  nrf_gpio_pin_write(led_pin, 1 - LED_STATE_ON);
-
-  // Set only the requested output pin; nrf_pwm_pins_set() sets all 4 at once
-  // so we use direct register access for per-channel pin assignment
-  pwm->PSEL.OUT[led_index] = led_pin;
-
-  nrf_pwm_configure(pwm, NRF_PWM_CLK_1MHz, NRF_PWM_MODE_UP, 0xff);
-  nrf_pwm_decoder_set(pwm, PWM_DECODER_LOAD_Individual, PWM_DECODER_MODE_RefreshCount);
-  nrf_pwm_loop_set(pwm, 0);
-
-  nrf_pwm_seq_ptr_set(pwm, 0, led_duty_cycles);
-  nrf_pwm_seq_cnt_set(pwm, 0, 4); // Individual mode --> count must be 4
-  nrf_pwm_seq_refresh_set(pwm, 0, 0);
-  nrf_pwm_seq_end_delay_set(pwm, 0, 0);
-
-  nrf_pwm_enable(pwm);
-
-  nrf_pwm_event_clear(pwm, NRF_PWM_EVENT_SEQEND0);
-}
-
-void led_pwm_teardown(void) {
-  pwm_teardown(NRF_PWM20);
-}
-
-void led_pwm_duty_cycle(uint32_t led_index, uint16_t duty_cycle) {
-  led_duty_cycles[led_index] = duty_cycle;
-  nrf_pwm_event_clear(NRF_PWM20, NRF_PWM_EVENT_SEQEND0);
-  nrf_pwm_task_trigger(NRF_PWM20, NRF_PWM_TASK_SEQSTART0);
-}
-
+// No PWM: the PWM instances only reach P1, the primary LED is on P2 on every board.
 static uint32_t primary_cycle_length;
 #ifdef LED_SECONDARY_PIN
 static uint32_t secondary_cycle_length;
 #endif
 
+static void led_write(uint32_t pin, bool on) {
+  nrf_gpio_pin_write(pin, on ? LED_STATE_ON : 1 - LED_STATE_ON);
+}
+
+static void led_init(uint32_t pin) {
+  led_write(pin, false);
+  nrf_gpio_cfg_output(pin);
+}
+
+static void led_blink(uint32_t pin, uint32_t cycle_length) {
+  led_write(pin, cycle_length && (_systick_count % cycle_length) < cycle_length / 2);
+}
+
 void led_tick(void) {
-  uint32_t millis = _systick_count;
-
-  uint32_t cycle = millis % primary_cycle_length;
-  uint32_t half_cycle = primary_cycle_length / 2;
-  if (cycle > half_cycle) {
-    cycle = primary_cycle_length - cycle;
-  }
-  uint16_t duty_cycle = 0x4f * cycle / half_cycle;
-  #if LED_STATE_ON == 1
-  duty_cycle = 0xff - duty_cycle;
-  #endif
-  led_pwm_duty_cycle(LED_PRIMARY, duty_cycle);
-
-  #ifdef LED_SECONDARY_PIN
-  cycle = millis % secondary_cycle_length;
-  half_cycle = secondary_cycle_length / 2;
-  if (cycle > half_cycle) {
-      cycle = secondary_cycle_length - cycle;
-  }
-  duty_cycle = 0x8f * cycle / half_cycle;
-  #if LED_STATE_ON == 1
-  duty_cycle = 0xff - duty_cycle;
-  #endif
-  led_pwm_duty_cycle(LED_SECONDARY, duty_cycle);
-  #endif
+  led_blink(LED_PRIMARY_PIN, primary_cycle_length);
+#ifdef LED_SECONDARY_PIN
+  led_blink(LED_SECONDARY_PIN, secondary_cycle_length);
+#endif
 }
 
 void led_state(uint32_t state) {

@@ -9,8 +9,8 @@ Based on the Nordic nRF5 SDK bootloader architecture, ported to nRF54L with Soft
 | Board | Target | MCU |
 |-------|--------|-----|
 | nRF54L15-DK | `nrf54l15dk` | nRF54L15 |
-| nRF54L10-DK | `nrf54l10dk` | nRF54L10 |
-| nRF54L05-DK | `nrf54l05dk` | nRF54L05 |
+| nRF54L15-DK, emulating the nRF54L10 | `nrf54l10dk` | nRF54L10 |
+| nRF54L15-DK, emulating the nRF54L05 | `nrf54l05dk` | nRF54L05 |
 | XIAO nRF54L15 | `xiao_nrf54l15` | nRF54L15 |
 | XIAO nRF54L15 Sense | `xiao_nrf54l15_sense` | nRF54L15 |
 
@@ -52,7 +52,7 @@ The bootloader checks the board buttons on reset:
 - otherwise: boot the application if present, else enter DFU
 - **Double reset** within 500 ms: enter DFU mode
 
-On the nRF54L15-DK, `DFU` is **Button1** and `OTA` is **Button2**. The XIAO
+On the nRF54L15-DK, `DFU` is **Button 0** and `OTA` is **Button 1**. The XIAO
 boards only have the user button (`DFU`); use `GPREGRET` for OTA.
 
 The application can also trigger DFU via the `GPREGRET` register:
@@ -65,7 +65,7 @@ void reset_to_dfu(void) {
 ```
 
 Serial DFU runs on the board console UART (UARTE20, the SAMD11 bridge on
-the XIAO, VCOM0 on the DK) at 115200 baud and waits 3 s for the first
+the XIAO, VCOM1 on the DK) at 115200 baud and waits 3 s for the first
 packet when entered through `GPREGRET`.
 
 ## Building
