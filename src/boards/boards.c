@@ -111,13 +111,8 @@ void board_init(void) {
 void __attribute__((weak)) board_teardown2(void) {}
 
 void board_teardown(void) {
-  // Disable systick, turn off LEDs
+  // Disable systick, which blinks the LEDs
   SysTick->CTRL = 0;
-
-  nrf_gpio_cfg_default(LED_PRIMARY_PIN);
-#ifdef LED_SECONDARY_PIN
-  nrf_gpio_cfg_default(LED_SECONDARY_PIN);
-#endif
 
   // Stop TIMER20 used by app_timer (nRF54L has no RTC; uses hardware timer)
   app_timer_stop_all();
@@ -126,9 +121,10 @@ void board_teardown(void) {
   NRF_CLOCK->TASKS_LFCLKSTOP = 1;
 
   // make sure all pins are back in reset state
-  // NUMBER_OF_PINS is defined in nrf_gpio.h
-  for (int i = 0; i < NUMBER_OF_PINS; ++i) {
-    nrf_gpio_cfg_default(i);
+  for (uint32_t i = 0; i < 3 * 32; ++i) {
+    if (nrf_gpio_pin_present_check(i)) {
+      nrf_gpio_cfg_default(i);
+    }
   }
 
   // board specific teardown actions
