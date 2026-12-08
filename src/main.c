@@ -114,7 +114,7 @@
 //--------------------------------------------------------------------+
 //
 //--------------------------------------------------------------------+
-extern volatile uint32_t dbl_reset_mem[]; // linker/nrf_common.ld, the RAM size differs per chip
+extern volatile uint32_t dbl_reset_mem[]; // defined in linker/<chip>.ld, the RAM size differs per chip
 
 // true if ble, false if serial
 bool _ota_dfu = false;
