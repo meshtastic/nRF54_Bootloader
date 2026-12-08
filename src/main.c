@@ -45,6 +45,7 @@
 
 #include "sdk_common.h"
 #include "bootloader.h"
+#include "dfu_transport.h"
 #include "bootloader_util.h"
 
 #include "nrf.h"
@@ -69,7 +70,7 @@
 
 /* nRF54L has no USB peripheral — serial DFU uses UART only */
 #define usb_init(x)       led_state(STATE_USB_MOUNTED)
-#define usb_teardown()
+#define usb_teardown()    dfu_transport_serial_close() // an app using the same UARTE hangs on our enabled interrupts
 
 /*
  * Blinking patterns:
