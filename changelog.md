@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.6.0 — 2026-12-09
+
+Requires s145 10.0.1, like 0.5.0. Update over SWD: a bootloader package sent
+by DFU leaves 0.5.0 faulting at every boot until an SWD reflash; 0.6.0
+refuses such packages.
+
+- Double-reset marker at `DBL_RESET` from the chip linker script; it was
+  hardcoded to the nRF54L15 address, outside RAM on the L05 and L10
+- nRF54L15: RAM ends at `0x2003FD80`, the BLE peer data sits at `0x2003FD80`
+  and the double-reset marker at `0x2003FDF8`, below the 512 bytes at
+  `0x2003FE00` where the FLPR (RISC-V) core saves its context. Core 0.6.0
+  has the matching application layout
+- The serial transport is closed before the application starts; an
+  application using UARTE20 hung after a serial DFU
+- Status LEDs blink without PWM, DK LED polarity fixed
+- All pins on P0, P1 and P2 are reset before the application starts; the
+  loop stopped at P1.02
+- app_timer: prescaler 9 (31.25 kHz) and `APP_TIMER_CLOCK_FREQ` 31250, so
+  timeouts last as long as requested; they ran 4.9 % long
+- Serial-only DFU (`enterSerialDfu()`, GPREGRET 0x4E) waits 10 s for the
+  first packet instead of 3 s
+- SoftDevice and bootloader packages are refused before the application is
+  invalidated, single and dual bank
+- HardFault goes to the SoftDevice while it runs, otherwise to the fault
+  handler; GPREGRET[1] keeps the last fault code; a fault during a BLE OTA
+  comes back in OTA mode
+- Flash writes retried up to 8 times on `NRF_EVT_FLASH_OPERATION_ERROR`
+- A disconnect resets the BLE DFU session, so a phone can restart a dropped
+  transfer
+- Application start: all NVIC words and pending SysTick/PendSV cleared,
+  RRAMC write mode off after each write, CRACEN off, SoftDevice interrupt
+  forwarding off
+- BLE DFU at +8 dBm (`BLE_DFU_TX_POWER`), Data Length Update started on
+  connect, unused PA/LNA code removed
+- XIAO: antenna switch powered with the ceramic antenna selected in BLE DFU
+- Advertising names `XL15_DFU`, `DK15_DFU`, `DK10_DFU`, `DK05_DFU` instead of
+  `AdaDFU`
+
 ## 0.5.0 — 2026-10-26
 
 Requires s145 10.0.1. Boards on 9.0.0 / v0.3.0 can't update by DFU: reflash
