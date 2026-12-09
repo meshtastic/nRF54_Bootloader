@@ -61,6 +61,12 @@
 #define PEER_ADDRESS_TYPE_INVALID            0xFF                                                    /**< Value indicating that no valid peer address exists. This will be the case when a private resolvable address is used in which case there is no address available but instead an IRK is present. */
 #define PEER_ADDRESS_TYPE_INVALID            0xFF                                                    /**< Value indicating that no valid peer address exists. This will be the case when a private resolvable address is used in which case there is no address available but instead an IRK is present. */
 
+// Advertising power in dBm, inherited by the connection. S145 uses the highest supported value
+// at or below it (+8 dBm on nRF54L). A board can lower it in board.h.
+#ifndef BLE_DFU_TX_POWER
+#define BLE_DFU_TX_POWER                     8
+#endif
+
 #define SEC_PARAM_TIMEOUT                    30                                                      /**< Timeout for Pairing Request or Security Request (in seconds). */
 #define SEC_PARAM_BOND                       0                                                       /**< Perform bonding. */
 #define SEC_PARAM_MITM                       0                                                       /**< Man In The Middle protection not required. */
@@ -746,7 +752,7 @@ static void advertising_start(void)
     advertising_init(&gap_adv.adv_data, adv_flag);
 
     APP_ERROR_CHECK( sd_ble_gap_adv_set_configure(&_adv_handle, &gap_adv, &m_adv_params) );
-    APP_ERROR_CHECK( sd_ble_gap_tx_power_set(BLE_GAP_TX_POWER_ROLE_ADV, _adv_handle, 4) );
+    APP_ERROR_CHECK( sd_ble_gap_tx_power_set(BLE_GAP_TX_POWER_ROLE_ADV, _adv_handle, BLE_DFU_TX_POWER) );
     APP_ERROR_CHECK( sd_ble_gap_adv_start(_adv_handle, BLE_CONN_CFG_HIGH_BANDWIDTH) );
 
     m_is_advertising = true;
@@ -817,6 +823,11 @@ static void on_ble_evt(ble_evt_t * p_ble_evt)
 
                 err_code = sd_ble_gap_conn_param_update(m_conn_handle, &p_conn_params);
                 APP_ERROR_CHECK(err_code);
+
+                // A central that does not start the Data Length Update itself would keep 27-byte link
+                // packets. NULL lets the SoftDevice pick the longest the event length allows. BUSY
+                // (the central started first) and an unsupported peer need no handling.
+                (void) sd_ble_gap_data_length_update(m_conn_handle, NULL, NULL);
 
             }
             break;
