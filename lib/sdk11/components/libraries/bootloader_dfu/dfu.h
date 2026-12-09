@@ -97,6 +97,11 @@ uint32_t dfu_image_activate(void);
  */
 void dfu_reset(void);
 
+/**@brief Function for dropping a transfer the peer abandoned, so that it can send a new start
+ *        packet without a system reset.
+ */
+void dfu_reset_session(void);
+
 /**@brief Function for validating that new bootloader has been correctly installed.
  *        
  * @return NRF_SUCCESS if install was successful. NRF_ERROR_NULL if the images differs.

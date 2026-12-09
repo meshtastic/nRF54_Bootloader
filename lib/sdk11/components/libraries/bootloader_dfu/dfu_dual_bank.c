@@ -705,6 +705,20 @@ uint32_t dfu_image_activate()
 }
 
 
+void dfu_reset_session(void)
+{
+    if (m_dfu_state == DFU_STATE_INIT_ERROR)
+    {
+        return;
+    }
+
+    m_init_packet_length = 0;
+    m_image_crc          = 0;
+    m_data_received      = 0;
+    m_dfu_state          = DFU_STATE_IDLE;
+}
+
+
 void dfu_reset(void)
 {
     dfu_update_status_t update_status = { 0 };
