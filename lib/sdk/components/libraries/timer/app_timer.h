@@ -79,7 +79,7 @@
 extern "C" {
 #endif
 
-#define APP_TIMER_CLOCK_FREQ            32768                     /**< Clock frequency of the RTC timer used to implement the app timer module. */
+#define APP_TIMER_CLOCK_FREQ            31250                     /**< nRF54L: the TIMER in app_timer_nrf54l.c ticks at 16 MHz / 2^9 (the RTC1 of the original ran at 32768 Hz). */
 #define APP_TIMER_MIN_TIMEOUT_TICKS     5                         /**< Minimum value of the timeout_ticks parameter of app_timer_start(). */
 
 #ifdef RTX
