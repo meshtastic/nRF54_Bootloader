@@ -39,9 +39,9 @@ its own vector table at `0x8000` and forwards the SoftDevice interrupts.
 | SoftDevice s145 10.0.1   | `0x5A800`          | `0xDA800`          | `0x15A800`          |
 
 RAM: `0x20000000 – 0x20004800` SoftDevice, bootloader and application from
-`0x20004800`; the last 128 bytes (from `0x20017F80` / `0x2002FF80` /
-`0x2003FF80` on L05 / L10 / L15) hold the BLE peer data and the double-reset
-marker.
+`0x20004800` up to `0x20018000` / `0x20030000` / `0x2003FE00` on L05 / L10 /
+L15. On the L15 the FLPR (RISC-V) core saves its context in the 512 bytes
+above. The last 128 bytes hold the BLE peer data and the double-reset marker.
 
 ## How to use
 
