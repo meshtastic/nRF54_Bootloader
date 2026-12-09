@@ -24,10 +24,15 @@
 #define CTS_PIN_NUMBER        0xFFFFFFFF
 #define RTS_PIN_NUMBER        0xFFFFFFFF
 
+// 2.4 GHz antenna switch: P2.03 high powers it, P2.05 low selects the ceramic antenna
+#define RF_SW_PWR_PIN         NRF_GPIO_PIN_MAP(2, 3)
+#define RF_SW_CTL_PIN         NRF_GPIO_PIN_MAP(2, 5)
+
 //--------------------------------------------------------------------+
 // BLE OTA
 //--------------------------------------------------------------------+
 #define BLEDIS_MANUFACTURER   "Seeed"
 #define BLEDIS_MODEL          "XIAO nRF54L15"
+#define DEVICE_NAME           "XL15_DFU"
 
 #endif // _XIAO_NRF54L15

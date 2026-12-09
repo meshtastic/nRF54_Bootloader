@@ -32,5 +32,6 @@
 //--------------------------------------------------------------------+
 #define BLEDIS_MANUFACTURER   "Nordic"
 #define BLEDIS_MODEL          "NRF54L15-DK"
+#define DEVICE_NAME           "DK15_DFU"
 
 #endif
