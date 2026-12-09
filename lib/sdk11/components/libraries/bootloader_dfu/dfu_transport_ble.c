@@ -770,6 +770,22 @@ static void advertising_stop(void)
 }
 
 
+// A late flash completion from the dropped transfer is ignored: the DFU state is no longer
+// DFU_STATE_RX_DATA_PKT, and the buffer pool is reopened.
+static void session_reset(void)
+{
+    dfu_reset_session();
+    APP_ERROR_CHECK(hci_mem_pool_open());
+
+    m_num_of_firmware_bytes_rcvd = 0;
+    m_pkt_notif_target           = 0;
+    m_pkt_notif_target_cnt       = 0;
+    m_pkt_rcpt_notif_enabled     = false;
+    m_pkt_type                   = PKT_TYPE_INVALID;
+    mp_final_packet              = NULL;
+}
+
+
 /**@brief Function for the Application's S110 SoftDevice event handler.
  *
  * @param[in] p_ble_evt S110 SoftDevice event.
@@ -824,7 +840,9 @@ static void on_ble_evt(ble_evt_t * p_ble_evt)
                 // The Disconnected event is because of an external event. (Link loss or
                 // disconnect triggered by the DFU Controller before the firmware update was
                 // complete).
-                // Restart advertising so that the DFU Controller can reconnect if possible.
+                // Drop the abandoned transfer so a reconnecting DFU Controller can start over,
+                // then restart advertising.
+                session_reset();
                 advertising_start();
             }
 

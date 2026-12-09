@@ -406,11 +406,14 @@ uint32_t bootloader_dfu_start(bool ota, uint32_t timeout_ms, bool cancel_timeout
 
 void bootloader_app_start(void)
 {
-  for (uint8_t i = 0; i < 8; i++)
+  // nRF54L IRQ numbers reach 269 (CLOCK_POWER, owned by the SoftDevice, is 261), past the first
+  // 8 words. Unimplemented words ignore writes.
+  for (uint32_t i = 0; i < sizeof(NVIC->ICER) / sizeof(NVIC->ICER[0]); i++)
   {
     NVIC->ICER[i] = 0xFFFFFFFF;
     NVIC->ICPR[i] = 0xFFFFFFFF;
   }
+  SCB->ICSR = SCB_ICSR_PENDSVCLR_Msk | SCB_ICSR_PENDSTCLR_Msk;
   // The application owns its vector table at CODE_REGION_1_START (no MBR on nRF54L)
   bootloader_util_app_start(CODE_REGION_1_START);
 }

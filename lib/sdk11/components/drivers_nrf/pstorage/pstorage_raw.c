@@ -93,6 +93,10 @@ static cmd_queue_t             m_cmd_queue;                             /**< Fla
 static pstorage_module_table_t m_app_table[PSTORAGE_NUM_OF_PAGES];      /**< Registered application information table. */
 static pstorage_size_t         m_next_app_instance;                     /**< Points to the application module instance that can be allocated next */
 static pstorage_size_t         m_round_val;                             /**< Round value for multiple round operations. For erase operations, the round value will contain current round counter which is identical to number of pages erased. For store operations, the round value contains current round of operation * SOC_MAX_WRITE_SIZE to ensure each store to the SoC Flash API is within the SoC limit. */
+static uint8_t                 m_retries;                               /**< Retries of the current round after NRF_EVT_FLASH_OPERATION_ERROR. */
+
+// Same limit as NRF_FSTORAGE_SD_MAX_RETRIES in Nordic's nrf_fstorage_sd
+#define PSTORAGE_MAX_RETRIES    8
 
 /**
  * @brief Function for processing of commands and issuing flash access request to the SoftDevice.
@@ -292,6 +296,7 @@ void pstorage_sys_event_handler(uint32_t sys_evt)
             case NRF_EVT_FLASH_OPERATION_SUCCESS:
             {
                 p_cmd = &m_cmd_queue.cmd[m_cmd_queue.rp];
+                m_retries = 0;
                 m_round_val++;
             
                 bool command_finished = ((m_round_val * SOC_MAX_WRITE_SIZE) >= p_cmd->size);
@@ -324,6 +329,17 @@ void pstorage_sys_event_handler(uint32_t sys_evt)
             break;
                 
             case NRF_EVT_FLASH_OPERATION_ERROR:
+                // The SoftDevice found no time for the operation (radio activity). m_round_val
+                // is unchanged, so cmd_process() issues the same round again.
+                if (m_retries < PSTORAGE_MAX_RETRIES)
+                {
+                    m_retries++;
+                    if (cmd_process() == NRF_SUCCESS)
+                    {
+                        break;
+                    }
+                }
+                m_retries = 0;
                 app_notify(NRF_ERROR_TIMEOUT, &m_cmd_queue.cmd[m_cmd_queue.rp]);
                 break;
             

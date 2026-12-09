@@ -408,16 +408,10 @@ uint32_t dfu_start_pkt_handle(dfu_update_packet_t * p_packet)
 
     m_start_packet = *(p_packet->params.start_packet);
 
-    // Check that the requested update procedure is supported.
-    // Currently the following combinations are allowed:
-    // - Application
-    // - SoftDevice
-    // - Bootloader
-    // - SoftDevice with Bootloader
-    if (IS_UPDATING_APP(m_start_packet) && 
-        (IS_UPDATING_SD(m_start_packet) || IS_UPDATING_BL(m_start_packet)))
+    // Only application updates: without an MBR, sd_mbr_command() cannot swap a SoftDevice or
+    // bootloader image into place, and an activated one would fault on every boot.
+    if (IS_UPDATING_SD(m_start_packet) || IS_UPDATING_BL(m_start_packet))
     {
-        // App update is only supported independently.
         return NRF_ERROR_NOT_SUPPORTED;
     }
 
@@ -702,6 +696,20 @@ uint32_t dfu_image_activate()
     }
 
     return err_code;
+}
+
+
+void dfu_reset_session(void)
+{
+    if (m_dfu_state == DFU_STATE_INIT_ERROR)
+    {
+        return;
+    }
+
+    m_init_packet_length = 0;
+    m_image_crc          = 0;
+    m_data_received      = 0;
+    m_dfu_state          = DFU_STATE_IDLE;
 }
 
 

@@ -164,6 +164,7 @@ static void disable_softdevice(void) {
   if (sd_enabled == 1) {
     sd_softdevice_disable();
   }
+  sd_isr_forwarding_disable();
 }
 
 //--------------------------------------------------------------------+
@@ -216,7 +217,6 @@ int main(void) {
     PRINTF("App is valid\r\n");
     if (is_sd_existed()) {
       disable_softdevice();
-      sd_isr_forwarding_disable();
     }
 
     // clear in case we kept DFU_DBL_RESET_APP there
@@ -362,7 +362,9 @@ static uint32_t ble_stack_init(void) {
 
   // s145 raises NRF_EVT_RAND_SEED_REQUEST; sd_ble_enable() fails without a seed
   uint8_t seed[SD_RAND_SEED_SIZE];
-  if (!cracen_seed(seed, sizeof(seed))) APP_ERROR_CHECK(NRF_ERROR_INTERNAL);
+  bool const seeded = cracen_seed(seed, sizeof(seed));
+  nrf_cracen_module_disable(NRF_CRACEN, NRF_CRACEN_MODULE_RNG_MASK);
+  if (!seeded) APP_ERROR_CHECK(NRF_ERROR_INTERNAL);
   APP_ERROR_CHECK( sd_rand_seed_set(seed) );
 
   NVIC_SetPriority(SD_EVT_IRQn, 6);
@@ -575,11 +577,27 @@ void app_error_fault_handler(uint32_t id, uint32_t pc, uint32_t info) {
   if ((*ARM_CM_DHCSR) & 1UL) {
     __asm("BKPT #0\n");                                                  /* Only halt mcu if debugger is attached */
   }
+
+  // GPREGRET[1] keeps the last fault for the application: 0x80 | low 7 bits of the error code,
+  // or 0xFF for a SoftDevice fault or an assert.
+  uint32_t const err = (id == NRF_FAULT_ID_SDK_ERROR && info) ? ((error_info_t const *) info)->err_code : 0x7F;
+  NRF_POWER->GPREGRET[1] = 0x80 | (err & 0x7F);
+
+  // Come back in BLE OTA when the application will not start, as the normal exit of main() does,
+  // so the phone can retry a transfer that faulted.
+  if (_ota_was_connected && (bootloader_must_reset_to_self() || !bootloader_app_is_valid())) {
+    NRF_POWER->GPREGRET[0] = DFU_MAGIC_OTA_RESET;
+  }
   NVIC_SystemReset();
 }
 
 void assert_nrf_callback(uint16_t line_num, const uint8_t *p_file_name) {
   app_error_fault_handler(0xDEADBEEF, 0, 0);
+}
+
+// HardFault while the SoftDevice is not running (src/sd_isr.S)
+void C_HardFault_Handler(void) {
+  app_error_fault_handler(0xFFFFFFFF, 0, 0);
 }
 
 
