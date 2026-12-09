@@ -42,6 +42,7 @@
 #define BLE_HANDLE_MAX                       0xFFFF                                                  /**< Max handle value is BLE. */
 
 // limit of 8 chars
+// At most 8 characters: a longer name pushes the DFU service UUID out of the 31-byte advertising data
 #ifndef DEVICE_NAME
 #define DEVICE_NAME                          "AdaDFU"                                                /**< Name of device. Will be included in the advertising data. */
 #endif
