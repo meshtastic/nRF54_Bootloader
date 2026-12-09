@@ -577,6 +577,17 @@ void app_error_fault_handler(uint32_t id, uint32_t pc, uint32_t info) {
   if ((*ARM_CM_DHCSR) & 1UL) {
     __asm("BKPT #0\n");                                                  /* Only halt mcu if debugger is attached */
   }
+
+  // GPREGRET[1] keeps the last fault for the application: 0x80 | low 7 bits of the error code,
+  // or 0xFF for a SoftDevice fault or an assert.
+  uint32_t const err = (id == NRF_FAULT_ID_SDK_ERROR && info) ? ((error_info_t const *) info)->err_code : 0x7F;
+  NRF_POWER->GPREGRET[1] = 0x80 | (err & 0x7F);
+
+  // A transfer that faulted has usually invalidated the application already. Come back in BLE OTA
+  // so the phone can retry, as the normal exit at the end of main() does.
+  if (_ota_was_connected) {
+    NRF_POWER->GPREGRET[0] = DFU_MAGIC_OTA_RESET;
+  }
   NVIC_SystemReset();
 }
 
