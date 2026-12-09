@@ -362,7 +362,9 @@ static uint32_t ble_stack_init(void) {
 
   // s145 raises NRF_EVT_RAND_SEED_REQUEST; sd_ble_enable() fails without a seed
   uint8_t seed[SD_RAND_SEED_SIZE];
-  if (!cracen_seed(seed, sizeof(seed))) APP_ERROR_CHECK(NRF_ERROR_INTERNAL);
+  bool const seeded = cracen_seed(seed, sizeof(seed));
+  nrf_cracen_module_disable(NRF_CRACEN, NRF_CRACEN_MODULE_RNG_MASK);
+  if (!seeded) APP_ERROR_CHECK(NRF_ERROR_INTERNAL);
   APP_ERROR_CHECK( sd_rand_seed_set(seed) );
 
   NVIC_SetPriority(SD_EVT_IRQn, 6);

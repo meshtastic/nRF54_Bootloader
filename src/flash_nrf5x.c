@@ -70,6 +70,9 @@ static void rramc_words_write(uint32_t addr, uint32_t const *src, uint32_t num_w
     nrfx_rramc_write_enable_set(true, 32);
     nrfx_rramc_words_write(addr, src, num_words);
     nrfx_rramc_write_buffer_commit();
+    while (!nrfx_rramc_write_buffer_empty_check() || !nrfx_rramc_ready_check()) {}
+    // The application starts without a reset after a serial DFU; leave RRAM read-only for it
+    nrfx_rramc_write_enable_set(false, 0);
 }
 
 static void rramc_page_erase(uint32_t addr)
