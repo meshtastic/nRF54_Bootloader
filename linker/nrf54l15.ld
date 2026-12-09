@@ -5,8 +5,9 @@
  *   0x00008000  application (own vector table, started by bootloader_app_start)
  *   0x0014f000  bootloader settings page (LittleFS ends one page below)
  *   0x0015a800  SoftDevice s145, up to the end of RRAM
- * The SoftDevice keeps RAM 0x20000000-0x20004800; the last 128 bytes of RAM hold the
- * double-reset marker and the BLE peer data handed over from the application. */
+ * The SoftDevice keeps RAM 0x20000000-0x20004800. RAM 0x2003fe00-0x20040000 is where the
+ * FLPR saves its context (VPR00_VPRSAVEADDR); the 128 bytes below it hold the double-reset
+ * marker and the BLE peer data handed over from the application. */
 SEARCH_DIR(.)
 GROUP(-lgcc -lc -lnosys)
 
@@ -16,10 +17,12 @@ MEMORY
   BOOTLOADER_CONFIG (r) : ORIGIN = 0x00007C00, LENGTH = 0x400
   BOOTLOADER_SETTINGS (rw) : ORIGIN = 0x0014f000, LENGTH = 0x1000
 
-  RAM (rwx) : ORIGIN = 0x20004800, LENGTH = 0x3b780
-  NOINIT (rwx) : ORIGIN = 0x2003ff80, LENGTH = 0x78
-  DBL_RESET (rwx) : ORIGIN = 0x2003fff8, LENGTH = 0x04
+  RAM (rwx) : ORIGIN = 0x20004800, LENGTH = 0x3b580
+  NOINIT (rwx) : ORIGIN = 0x2003fd80, LENGTH = 0x78
+  DBL_RESET (rwx) : ORIGIN = 0x2003fdf8, LENGTH = 0x04
 }
+
+dbl_reset_mem = ORIGIN(DBL_RESET);
 
 SECTIONS
 {

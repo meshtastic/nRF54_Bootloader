@@ -45,6 +45,7 @@
 
 #include "sdk_common.h"
 #include "bootloader.h"
+#include "dfu_transport.h"
 #include "bootloader_util.h"
 
 #include "nrf.h"
@@ -69,7 +70,7 @@
 
 /* nRF54L has no USB peripheral — serial DFU uses UART only */
 #define usb_init(x)       led_state(STATE_USB_MOUNTED)
-#define usb_teardown()
+#define usb_teardown()    dfu_transport_serial_close() // an app using the same UARTE hangs on our enabled interrupts
 
 /*
  * Blinking patterns:
@@ -98,7 +99,6 @@
 #define DFU_DBL_RESET_MAGIC             0x5A1AD5      // SALADS
 #define DFU_DBL_RESET_APP               0x4ee5677e
 #define DFU_DBL_RESET_DELAY             500
-#define DFU_DBL_RESET_MEM               (0x20040000 - 0x08) // see linker DBL_RESET
 
 #define BOOTLOADER_VERSION_REGISTER     NRF_TIMER22->CC[0]
 #define DFU_SERIAL_STARTUP_INTERVAL     1000
@@ -115,7 +115,7 @@
 //--------------------------------------------------------------------+
 //
 //--------------------------------------------------------------------+
-uint32_t* dbl_reset_mem = ((uint32_t*) DFU_DBL_RESET_MEM);
+extern volatile uint32_t dbl_reset_mem[]; // defined in linker/<chip>.ld, the RAM size differs per chip
 
 // true if ble, false if serial
 bool _ota_dfu = false;
@@ -326,8 +326,8 @@ static void check_dfu_mode(void) {
 
     // Initiate an update of the firmware.
     if (APP_ASKS_FOR_SINGLE_TAP_RESET() || serial_only_dfu) {
-      // If serial DFU is not active in 3s, we restart into app.
-      bootloader_dfu_start(_ota_dfu, 3000, true);
+      // If serial DFU is not active in 10s, we restart into app.
+      bootloader_dfu_start(_ota_dfu, 10000, true);
     } else {
       // No timeout if bootloader requires user action (double-reset).
       bootloader_dfu_start(_ota_dfu, 0, false);

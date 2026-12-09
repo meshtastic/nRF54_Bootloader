@@ -3,11 +3,11 @@
 
 #include "nrf_gpio.h"
 
-// LED0 P2.09, LED1 P1.10 (active low)
+// LED0 P2.09, LED1 P1.10 (active high)
 #define LEDS_NUMBER           2
 #define LED_PRIMARY_PIN       NRF_GPIO_PIN_MAP(2, 9)
 #define LED_SECONDARY_PIN     NRF_GPIO_PIN_MAP(1, 10)
-#define LED_STATE_ON          0
+#define LED_STATE_ON          1
 
 #define NEOPIXELS_NUMBER      0
 
@@ -19,7 +19,7 @@
 #define BUTTON_DFU_OTA        BUTTON_2
 #define BUTTON_PULL           NRF_GPIO_PIN_PULLUP
 
-// VCOM0 of the on-board J-Link on UARTE20 (P1 pins)
+// VCOM1 of the on-board J-Link on UARTE20 (P1 pins)
 #define BOARD_UARTE_INSTANCE   NRF_UARTE20
 #define BOARD_UARTE_IRQHandler SERIAL20_IRQHandler
 #define TX_PIN_NUMBER         NRF_GPIO_PIN_MAP(1, 4)

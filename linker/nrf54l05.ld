@@ -21,6 +21,8 @@ MEMORY
   DBL_RESET (rwx) : ORIGIN = 0x20017ff8, LENGTH = 0x04
 }
 
+dbl_reset_mem = ORIGIN(DBL_RESET);
+
 SECTIONS
 {
   .fs_data_out ALIGN(4):

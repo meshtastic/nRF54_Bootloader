@@ -34,11 +34,6 @@
 #define PINNUM(port, pin) ((port) * 32 + (pin))
 #include "board.h"
 
-// The primary LED is usually Red but not in all cases.
-#define LED_PRIMARY 0
-// The secondary LED, when available, is usually blue.
-#define LED_SECONDARY 1
-
 // Its more common for LEDs to be sinking to the MCU pin. Setting is only for individual LEDs, not
 // RGB LEDs.
 #ifndef LED_STATE_ON
@@ -72,10 +67,6 @@ enum {
   STATE_BLE_DISCONNECTED
 };
 
-void led_pwm_init(uint32_t led_index, uint32_t led_pin);
-void led_pwm_teardown(void);
-void led_pwm_disable(uint32_t led_index);
-void led_pwm_enable(uint32_t led_index);
 void led_state(uint32_t state);
 void led_tick(void);
 
