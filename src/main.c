@@ -429,6 +429,15 @@ static uint32_t ble_stack_init(void) {
   nrf_gpio_pin_clear(GPIO_PA_LNA_MODE_PIN);
 #endif
 
+#if defined(RF_SW_PWR_PIN)
+  // Power the antenna switch and select the on-board antenna; the pin reset before the application
+  // starts releases both
+  nrf_gpio_cfg_output(RF_SW_CTL_PIN);
+  nrf_gpio_pin_clear(RF_SW_CTL_PIN);
+  nrf_gpio_cfg_output(RF_SW_PWR_PIN);
+  nrf_gpio_pin_set(RF_SW_PWR_PIN);
+#endif
+
 #if defined(GPIO_PA_LNA_SELECT_PIN)
   // Set PA / LNA Select Pin: low for u.FL
   nrf_gpio_cfg_output(GPIO_PA_LNA_SELECT_PIN);
