@@ -326,8 +326,8 @@ static void check_dfu_mode(void) {
 
     // Initiate an update of the firmware.
     if (APP_ASKS_FOR_SINGLE_TAP_RESET() || serial_only_dfu) {
-      // If serial DFU is not active in 3s, we restart into app.
-      bootloader_dfu_start(_ota_dfu, 3000, true);
+      // If serial DFU is not active in 10s, we restart into app.
+      bootloader_dfu_start(_ota_dfu, 10000, true);
     } else {
       // No timeout if bootloader requires user action (double-reset).
       bootloader_dfu_start(_ota_dfu, 0, false);

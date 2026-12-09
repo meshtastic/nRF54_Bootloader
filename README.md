@@ -6,13 +6,13 @@ Based on the Nordic nRF5 SDK bootloader architecture, ported to nRF54L with Soft
 
 ## Supported Boards
 
-| Board | Target | MCU |
-|-------|--------|-----|
-| nRF54L15-DK | `nrf54l15dk` | nRF54L15 |
-| nRF54L15-DK, emulating the nRF54L10 | `nrf54l10dk` | nRF54L10 |
-| nRF54L15-DK, emulating the nRF54L05 | `nrf54l05dk` | nRF54L05 |
-| XIAO nRF54L15 | `xiao_nrf54l15` | nRF54L15 |
-| XIAO nRF54L15 Sense | `xiao_nrf54l15_sense` | nRF54L15 |
+| Board                               | Target                | MCU      |
+| ----------------------------------- | --------------------- | -------- |
+| nRF54L15-DK                         | `nrf54l15dk`          | nRF54L15 |
+| nRF54L15-DK, emulating the nRF54L10 | `nrf54l10dk`          | nRF54L10 |
+| nRF54L15-DK, emulating the nRF54L05 | `nrf54l05dk`          | nRF54L05 |
+| XIAO nRF54L15                       | `xiao_nrf54l15`       | nRF54L15 |
+| XIAO nRF54L15 Sense                 | `xiao_nrf54l15_sense` | nRF54L15 |
 
 ## Features
 
@@ -30,13 +30,13 @@ report `NRF_ERROR_NOT_SUPPORTED`).
 The bootloader owns RRAM `0x0` and the reset vector; the application has
 its own vector table at `0x8000` and forwards the SoftDevice interrupts.
 
-| Region | nRF54L05 | nRF54L10 | nRF54L15 |
-|--------|----------|----------|----------|
-| Bootloader | `0x0 – 0x7C00` | `0x0 – 0x7C00` | `0x0 – 0x7C00` |
-| CF2 config | `0x7C00` | `0x7C00` | `0x7C00` |
-| Application | `0x8000 – 0x47000` | `0x8000 – 0xC7000` | `0x8000 – 0x147000` |
-| Bootloader settings page | `0x4F000` | `0xCF000` | `0x14F000` |
-| SoftDevice s145 10.0.1 | `0x5A800` | `0xDA800` | `0x15A800` |
+| Region                   | nRF54L05           | nRF54L10           | nRF54L15            |
+| ------------------------ | ------------------ | ------------------ | ------------------- |
+| Bootloader               | `0x0 – 0x7C00`     | `0x0 – 0x7C00`     | `0x0 – 0x7C00`      |
+| CF2 config               | `0x7C00`           | `0x7C00`           | `0x7C00`            |
+| Application              | `0x8000 – 0x47000` | `0x8000 – 0xC7000` | `0x8000 – 0x147000` |
+| Bootloader settings page | `0x4F000`          | `0xCF000`          | `0x14F000`          |
+| SoftDevice s145 10.0.1   | `0x5A800`          | `0xDA800`          | `0x15A800`          |
 
 RAM: `0x20000000 – 0x20004800` SoftDevice, bootloader and application from
 `0x20004800`; the last 128 bytes (from `0x20017F80` / `0x2002FF80` /
@@ -65,7 +65,7 @@ void reset_to_dfu(void) {
 ```
 
 Serial DFU runs on the board console UART (UARTE20, the SAMD11 bridge on
-the XIAO, VCOM1 on the DK) at 115200 baud and waits 3 s for the first
+the XIAO, VCOM1 on the DK) at 115200 baud and waits 10 s for the first
 packet when entered through `GPREGRET`.
 
 ## Building
@@ -122,11 +122,11 @@ ships; devices still running that SoftDevice need it reflashed.
 
 ## Build options
 
-| Option | Default | Description |
-|--------|---------|-------------|
-| `DUALBANK_FW` | `0` | Split flash into two banks for safe updates |
-| `SIGNED_FW` | `0` | Require signed firmware packages |
-| `DEFAULT_TO_OTA_DFU` | `0` | Default to OTA DFU instead of serial |
+| Option               | Default | Description                                 |
+| -------------------- | ------- | ------------------------------------------- |
+| `DUALBANK_FW`        | `0`     | Split flash into two banks for safe updates |
+| `SIGNED_FW`          | `0`     | Require signed firmware packages            |
+| `DEFAULT_TO_OTA_DFU` | `0`     | Default to OTA DFU instead of serial        |
 
 ### Signed firmware
 
