@@ -7,7 +7,7 @@
  * Uses TIMER20 in 24-bit mode with prescaler to approximate the 32768 Hz
  * tick rate of the original RTC1-based implementation.
  *
- * TIMER20 @ 128 MHz / 2^12 = 31250 Hz (close to 32768 Hz)
+ * TIMER20 @ 16 MHz / 2^9 = 31250 Hz (close to 32768 Hz)
  * Uses CC[0] for compare event, CC[1] for counter capture.
  *
  * This is an MVP implementation sufficient for bootloader use:
@@ -126,10 +126,8 @@ static void timer_init(uint32_t prescaler)
     /* 24-bit mode to match MAX_COUNTER_VAL = 0x00FFFFFF */
     nrf_timer_bit_width_set(TIMER_INST, NRF_TIMER_BIT_WIDTH_24);
 
-    /* Prescaler 12: 128 MHz / 2^12 = 31250 Hz (close to 32768 Hz).
-     * nrf_timer_frequency_set() enum assumes 16 MHz base clock, but nRF54L
-     * timers run at 128 MHz, so we set the prescaler register directly. */
-    TIMER_INST->PRESCALER = 12;
+    /* TIMER20 runs from the 16 MHz PCLK; 9 is the largest valid prescaler */
+    TIMER_INST->PRESCALER = 9;
 
     /* Timer mode (not counter mode) */
     nrf_timer_mode_set(TIMER_INST, NRF_TIMER_MODE_TIMER);
