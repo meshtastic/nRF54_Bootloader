@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.1 — 2026-12-10
+
+Requires s145 10.0.1. Update over SWD, as for 0.6.0.
+
+- The BLE DFU peer data and its CRC are one object at the start of NOINIT,
+  with the CRC at +60, as Adafruit `BLEDfu` writes it. Up to 0.6.0 the
+  compiler put the CRC first, so the bootloader never accepted the data and
+  always advertised openly at address + 1. With valid data it keeps the
+  application's address, lets only a bonded phone connect and encrypts with
+  its keys. The application has to write the data at NOINIT, as
+  meshtastic/firmware#12638 does.
+
 ## 0.6.0 — 2026-12-09
 
 Requires s145 10.0.1, like 0.5.0. Update over SWD: a bootloader package sent
