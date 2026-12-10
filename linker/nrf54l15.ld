@@ -48,8 +48,11 @@ SECTIONS
 
   .noinit(NOLOAD) :
   {
+    KEEP(*(.noinit.dfu_peer))
     *(.noinit*)
   } > NOINIT
+
+  ASSERT(m_dfu_peer == ORIGIN(NOINIT), "BLE DFU peer data must start NOINIT, where the application writes it")
 }
 
 INCLUDE "nrf_common.ld"
