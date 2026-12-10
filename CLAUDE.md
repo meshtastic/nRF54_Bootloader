@@ -1,3 +1,3 @@
 @AGENTS.md
 
-Claude Code loads `.claude/settings.json` only in sessions started at the repository root. In a session started elsewhere, add no `Co-Authored-By` trailer, PR footer or session link.
+Add no `Co-Authored-By` trailer, PR footer or session link. `.claude/settings.json` turns them off, but Claude Code loads it only while the current directory is the repository root.
