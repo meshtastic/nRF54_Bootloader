@@ -67,8 +67,8 @@ TAGS
 Makefile.user
 
 # Claude Code session state is user-local; settings.json is shared project config
-.claude/*
-!.claude/settings.json
+**/.claude/*
+!/.claude/settings.json
 
 # Local development notes (not part of the released package)
 /docs
