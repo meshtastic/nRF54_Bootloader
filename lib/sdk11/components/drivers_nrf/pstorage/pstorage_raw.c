@@ -19,6 +19,7 @@
 #include "nrf.h"
 #include "nrf_soc.h"
 #include "app_util.h"
+#include "app_scheduler.h"
 #include "flash_nrf5x.h"
 
 /** @file
@@ -104,6 +105,20 @@ static uint8_t                 m_retries;                               /**< Ret
  * @return The return value received from SoftDevice.
  */
 static uint32_t cmd_process(void);
+
+
+/**
+ * @brief Function for scheduling another try of the command at the head of the queue after a BUSY
+ *        rejection.
+ *
+ * @details No flash event follows a rejected command, and the DFU transport waits for the stores
+ *          before it asks the host for more data, so nothing else would restart the queue.
+ *
+ * @retval NRF_SUCCESS    If the retry is scheduled.
+ * @retval NRF_ERROR_BUSY If the scheduler is full. Not its NRF_ERROR_NO_MEM: callers of
+ *                        pstorage_store() take that as a full command queue and store again.
+ */
+static uint32_t busy_retry_schedule(void);
 
 
 /**
@@ -202,8 +217,7 @@ static uint32_t cmd_queue_enqueue(uint8_t             opcode,
             retval = cmd_process();
             if (retval == NRF_ERROR_BUSY)
             {
-                // In case of busy error code, it is possible to attempt to access flash.
-                retval = NRF_SUCCESS;
+                retval = busy_retry_schedule();
             }
         }
         m_cmd_queue.count++;
@@ -237,8 +251,7 @@ static uint32_t cmd_queue_dequeue(void)
             // acceptable, but any other error needs to be indicated.
             if (retval == NRF_ERROR_BUSY)
             {
-                // In case of busy error code, it is possible to attempt to access flash.
-                retval = NRF_SUCCESS;
+                retval = busy_retry_schedule();
             }
         }
     }
@@ -248,6 +261,25 @@ static uint32_t cmd_queue_dequeue(void)
     }
 
     return retval;
+}
+
+
+static void busy_retry(void * p_event_data, uint16_t event_size)
+{
+    (void) p_event_data;
+    (void) event_size;
+
+    uint32_t retval = cmd_queue_dequeue();
+    if (retval != NRF_SUCCESS)
+    {
+        app_notify(retval, &m_cmd_queue.cmd[m_cmd_queue.rp]);
+    }
+}
+
+
+static uint32_t busy_retry_schedule(void)
+{
+    return (app_sched_event_put(NULL, 0, busy_retry) == NRF_SUCCESS) ? NRF_SUCCESS : NRF_ERROR_BUSY;
 }
 
 
