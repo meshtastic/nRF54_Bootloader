@@ -95,6 +95,7 @@ static pstorage_module_table_t m_app_table[PSTORAGE_NUM_OF_PAGES];      /**< Reg
 static pstorage_size_t         m_next_app_instance;                     /**< Points to the application module instance that can be allocated next */
 static pstorage_size_t         m_round_val;                             /**< Round value for multiple round operations. For erase operations, the round value will contain current round counter which is identical to number of pages erased. For store operations, the round value contains current round of operation * SOC_MAX_WRITE_SIZE to ensure each store to the SoC Flash API is within the SoC limit. */
 static uint8_t                 m_retries;                               /**< Retries of the current round after NRF_EVT_FLASH_OPERATION_ERROR. */
+static bool                    m_busy_retry_pending;                    /**< A retry after a BUSY rejection is in the scheduler. */
 
 // Same limit as NRF_FSTORAGE_SD_MAX_RETRIES in Nordic's nrf_fstorage_sd
 #define PSTORAGE_MAX_RETRIES    8
@@ -220,7 +221,12 @@ static uint32_t cmd_queue_enqueue(uint8_t             opcode,
                 retval = busy_retry_schedule();
             }
         }
-        m_cmd_queue.count++;
+
+        // On an error the caller keeps its buffer, so the command must not stay queued.
+        if (retval == NRF_SUCCESS)
+        {
+            m_cmd_queue.count++;
+        }
     }
     else
     {
@@ -269,6 +275,8 @@ static void busy_retry(void * p_event_data, uint16_t event_size)
     (void) p_event_data;
     (void) event_size;
 
+    m_busy_retry_pending = false;
+
     uint32_t retval = cmd_queue_dequeue();
     if (retval != NRF_SUCCESS)
     {
@@ -279,7 +287,15 @@ static void busy_retry(void * p_event_data, uint16_t event_size)
 
 static uint32_t busy_retry_schedule(void)
 {
-    return (app_sched_event_put(NULL, 0, busy_retry) == NRF_SUCCESS) ? NRF_SUCCESS : NRF_ERROR_BUSY;
+    if (!m_busy_retry_pending)
+    {
+        if (app_sched_event_put(NULL, 0, busy_retry) != NRF_SUCCESS)
+        {
+            return NRF_ERROR_BUSY;
+        }
+        m_busy_retry_pending = true;
+    }
+    return NRF_SUCCESS;
 }
 
 
