@@ -662,8 +662,8 @@ static void on_dfu_evt(ble_dfu_t * p_dfu, ble_dfu_evt_t * p_evt)
 
         case BLE_DFU_START:
             // A central that never asks for a short interval (BlueZ picks about 100 ms) would carry the whole image
-            // at it. By START a phone has set its own, so only a slower link is asked for the PPCP. Best effort:
-            // BUSY or a refusal leaves the link as it is.
+            // at it, so a link slower than the PPCP is asked for it once. Best effort: BUSY or a refusal leaves the
+            // link as it is, and a phone may still set its own afterwards.
             if (m_conn_interval > MAX_CONN_INTERVAL)
             {
                 (void) sd_ble_gap_conn_param_update(m_conn_handle, NULL);
