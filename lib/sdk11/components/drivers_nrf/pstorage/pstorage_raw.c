@@ -19,6 +19,7 @@
 #include "nrf.h"
 #include "nrf_soc.h"
 #include "app_util.h"
+#include "app_scheduler.h"
 #include "flash_nrf5x.h"
 
 /** @file
@@ -94,6 +95,7 @@ static pstorage_module_table_t m_app_table[PSTORAGE_NUM_OF_PAGES];      /**< Reg
 static pstorage_size_t         m_next_app_instance;                     /**< Points to the application module instance that can be allocated next */
 static pstorage_size_t         m_round_val;                             /**< Round value for multiple round operations. For erase operations, the round value will contain current round counter which is identical to number of pages erased. For store operations, the round value contains current round of operation * SOC_MAX_WRITE_SIZE to ensure each store to the SoC Flash API is within the SoC limit. */
 static uint8_t                 m_retries;                               /**< Retries of the current round after NRF_EVT_FLASH_OPERATION_ERROR. */
+static bool                    m_busy_retry_pending;                    /**< A retry after a BUSY rejection is in the scheduler. */
 
 // Same limit as NRF_FSTORAGE_SD_MAX_RETRIES in Nordic's nrf_fstorage_sd
 #define PSTORAGE_MAX_RETRIES    8
@@ -104,6 +106,20 @@ static uint8_t                 m_retries;                               /**< Ret
  * @return The return value received from SoftDevice.
  */
 static uint32_t cmd_process(void);
+
+
+/**
+ * @brief Function for scheduling another try of the command at the head of the queue after a BUSY
+ *        rejection.
+ *
+ * @details No flash event follows a rejected command, and the DFU transport waits for the stores
+ *          before it asks the host for more data, so nothing else would restart the queue.
+ *
+ * @retval NRF_SUCCESS    If the retry is scheduled.
+ * @retval NRF_ERROR_BUSY If the scheduler is full. Not its NRF_ERROR_NO_MEM: callers of
+ *                        pstorage_store() take that as a full command queue and store again.
+ */
+static uint32_t busy_retry_schedule(void);
 
 
 /**
@@ -202,11 +218,15 @@ static uint32_t cmd_queue_enqueue(uint8_t             opcode,
             retval = cmd_process();
             if (retval == NRF_ERROR_BUSY)
             {
-                // In case of busy error code, it is possible to attempt to access flash.
-                retval = NRF_SUCCESS;
+                retval = busy_retry_schedule();
             }
         }
-        m_cmd_queue.count++;
+
+        // On an error the caller keeps its buffer, so the command must not stay queued.
+        if (retval == NRF_SUCCESS)
+        {
+            m_cmd_queue.count++;
+        }
     }
     else
     {
@@ -237,8 +257,7 @@ static uint32_t cmd_queue_dequeue(void)
             // acceptable, but any other error needs to be indicated.
             if (retval == NRF_ERROR_BUSY)
             {
-                // In case of busy error code, it is possible to attempt to access flash.
-                retval = NRF_SUCCESS;
+                retval = busy_retry_schedule();
             }
         }
     }
@@ -248,6 +267,35 @@ static uint32_t cmd_queue_dequeue(void)
     }
 
     return retval;
+}
+
+
+static void busy_retry(void * p_event_data, uint16_t event_size)
+{
+    (void) p_event_data;
+    (void) event_size;
+
+    m_busy_retry_pending = false;
+
+    uint32_t retval = cmd_queue_dequeue();
+    if (retval != NRF_SUCCESS)
+    {
+        app_notify(retval, &m_cmd_queue.cmd[m_cmd_queue.rp]);
+    }
+}
+
+
+static uint32_t busy_retry_schedule(void)
+{
+    if (!m_busy_retry_pending)
+    {
+        if (app_sched_event_put(NULL, 0, busy_retry) != NRF_SUCCESS)
+        {
+            return NRF_ERROR_BUSY;
+        }
+        m_busy_retry_pending = true;
+    }
+    return NRF_SUCCESS;
 }
 
 
