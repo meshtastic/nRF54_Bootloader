@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.6.2 — 2026-12-13
+
+Requires s145 10.0.1. Update over SWD, as for 0.6.0.
+
+- BLE OTA: the preferred connection parameters are 15 ms, latency 0 and a 4 s
+  supervision timeout (were 15 to 30 ms, latency 4, 8 s). With latency 4 the
+  bootloader listened on every fifth connection event only. A 615 KB
+  application from a Windows PC to a XIAO takes 59 s instead of 266 s.
+- BLE OTA: a link slower than 15 ms is asked once for these parameters when
+  the update starts. The request at connect is gone; it could reset the board
+  when the SoftDevice was busy.
+- BLE OTA: a packet receipt goes out once the packets before it are stored, so
+  a fast host cannot overrun the receive buffers, and a flash write rejected
+  as busy is issued again.
+- The BLE DFU peer data has its own section at the start of NOINIT, checked at
+  link time. The layout is the one of 0.6.1.
+
 ## 0.6.1 — 2026-12-10
 
 Requires s145 10.0.1. Update over SWD, as for 0.6.0.
